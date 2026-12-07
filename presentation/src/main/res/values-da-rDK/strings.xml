@@ -7,6 +7,7 @@
 	<string name="error_authentication_failed">Godkendelse mislykkedes</string>
 	<string name="error_authentication_failed_re_authenticate">Godkendelse mislykkedes, log venligst ind med %1$s</string>
 	<string name="error_no_network_connection">Ingen netværksforbindelse</string>
+	<string name="error_purchase_not_available">Køb ikke tilgængelig. Prøv igen senere.</string>
 	<string name="error_invalid_passphrase">Forkert adgangskode</string>
 	<string name="error_file_or_folder_exists">Der findes allerede en fil eller mappe.</string>
 	<string name="error_vault_version_not_supported">Boks version %1$s er ikke understøttet. Denne boks er blevet oprettet med en ældre, eller nyere, version af Cryptomator.</string>
@@ -43,9 +44,25 @@
 	<string name="error_hub_unlock_pre_31">Hub understøttes kun på Android 12 og derover.</string>
 	<string name="error_hub_not_trustworthy">Hub er ikke troværdig.</string>
 	<!-- # read-only & purchases -->
+	<string name="read_only_reason_hub_inactive">Opgrad\'er din Hublicens for at aktivere skrivning for denne boks.</string>
+	<string name="toast_purchase_revoked_refunded">Dit livstidskøb blev refunderet. Du har nu skrivebeskyttet adgang.</string>
+	<string name="toast_purchase_revoked_subscription_inactive">Dit abonnement er ikke længere aktivt. Du har nu skrivebeskyttet adgang.</string>
+	<string name="screen_license_check_locked_create_vault">Oplås den fulde version for at oprette bokse</string>
+	<string name="screen_license_check_locked_upload_files">Oplås den fulde version for at uploade filer</string>
+	<string name="screen_license_check_locked_create_folder">Oplås den fulde version for at oprette mapper</string>
+	<string name="screen_license_check_locked_create_text_file">Oplås den fulde version for at oprette tekstfiler</string>
+	<string name="screen_license_check_locked_share_node">Lås fuld version op for at dele filer eller mapper</string>
+	<string name="screen_license_check_locked_rename_node">Lås fuld version op for at omdøbe filer eller mapper</string>
+	<string name="screen_license_check_locked_move_node">Oplås den fulde version for at flytte filer eller mapper</string>
+	<string name="screen_license_check_locked_delete_node">Lås den fulde version op for at slette filer eller mapper</string>
+	<string name="screen_license_check_title">Lås skriveadgang op</string>
+	<string name="screen_license_check_benefit_title">Dine fordele</string>
 	<string name="screen_license_check_benefit_family_sharing">Familiedeling</string>
 	<string name="screen_license_check_benefit_write_access">Skriveadgang til dine bokse</string>
 	<string name="screen_license_check_benefit_support">Open source udvikling</string>
+	<string name="screen_license_check_button_purchase">Lås op via Google Play</string>
+	<string name="screen_license_check_button_enter_license">Indtast licensnøgle</string>
+	<string name="screen_license_check_enter_license_action">Åbn</string>
 	<string name="screen_license_check_title_full_version">Lås op for fuld version</string>
 	<string name="screen_license_check_trial_title">30-dages prøveperiode</string>
 	<string name="screen_license_check_trial_price">Gratis</string>
@@ -53,14 +70,24 @@
 	<string name="screen_license_check_subscription_title">Årligt abonnement</string>
 	<string name="screen_license_check_subscription_subtitle">årligt beløb</string>
 	<string name="screen_license_check_lifetime_title">Livstids-licens</string>
+	<string name="screen_license_check_lifetime_discount_badge_until">🔥 %1$d%% rabat indtil %2$s</string>
+	<string name="screen_license_check_lifetime_discount_badge_generic">🔥 Tidsbegrænset salg</string>
 	<string name="screen_license_check_lifetime_subtitle">engangsbeløb</string>
 	<string name="screen_license_check_restore_purchase">Gendan køb</string>
 	<string name="screen_license_check_terms">Brugsvilkår</string>
 	<string name="screen_license_check_privacy">Privatlivspolitik</string>
+	<string name="screen_license_check_trial_expiration">Udløbsdato: %s</string>
 	<string name="screen_license_check_trial_status_active">Aktiv</string>
 	<string name="screen_license_check_trial_status_expired">Udløbet</string>
+	<string name="screen_license_check_trial_active_info">Prøveperiode udløber: %s</string>
 	<string name="screen_license_check_trial_expired_info">Dit prøveperiode er udløbet.</string>
+	<string name="screen_license_check_subscription_upgrade_hint">Du har et aktivt abonnement. Køb livstidslicensen og annullér dit abonnement for at skifte.</string>
+	<string name="screen_license_check_cancel_subscription_hint">Du har nu en livstidslicens. For at undgå fremtidige gebyrer, annullerer du dit årlige abonnement via %1$s -indstillingen i Indstillinger.</string>
 	<string name="screen_welcome_title">Velkommen</string>
+	<string name="screen_welcome_notifications_title">Hold dig underrettet</string>
+	<string name="screen_welcome_notifications_message">Tillad notifikationer, så Cryptomator kan informere dig om baggrundsaktivitet, auto uploads, eller andre vigtige begivenheder.</string>
+	<string name="screen_welcome_notifications_button">Tillad meddelelser</string>
+	<string name="screen_welcome_notifications_granted">Meddelelser aktiveret.</string>
 	<string name="screen_welcome_continue_button">Fortsæt</string>
 	<string name="screen_welcome_screen_lock_button">Konfigurér skærmlås</string>
 	<string name="next">Næste</string>
@@ -95,6 +122,7 @@
 	<string name="screen_vault_list_vault_action_delete">Fjern</string>
 	<string name="screen_vault_list_vault_creation_hint">Tryk her for at tilføje en ny boks</string>
 	<string name="screen_vault_list_change_password_successful">Adgangskoden blev ændret</string>
+	<string name="screen_vault_list_sale_promo_banner_dismiss">Luk</string>
 	<!-- # screen: file browser -->
 	<string name="screen_file_browser_default_title">Boks</string>
 	<string name="screen_file_browser_add_existing_vault_extra_text">Vælg masterkey eller boksfil</string>
@@ -149,6 +177,8 @@
 	<!-- ## screen: cloud connections -->
 	<string name="screen_cloud_connections_title">Vælg en placering</string>
 	<string name="screen_cloud_connections_no_connections">Tryk her for at tilføje placeringer</string>
+	<string name="screen_cloud_connections_msg_no_sharepoint_drives">Ingen drev tilgængelige.</string>
+	<string name="screen_cloud_connections_msg_sharepoint_site_not_found">Sharepoint-websiden kunne ikke findes. Tjek venligst URLen.</string>
 	<string name="screen_cloud_error_webdav_not_supported">Serveren ser ikke ud til at være kompatibel med WebDAV</string>
 	<string name="screen_cloud_local_error_no_content_provider">Ingen filhåndtering fundet, der understøtter åbning af mapper</string>
 	<!-- ## screen: webdav settings -->
@@ -229,16 +259,16 @@
 	<string name="screen_settings_security_label">Sikkerhedstips</string>
 	<string name="screen_settings_section_version">Version</string>
 	<string name="screen_settings_advanced_settings">Avancerede indstillinger</string>
-	<string name="screen_settings_microsoft_apps_workaround_label">Alternativ løsning til at åbne Microsoft-filer</string>
-	<string name="screen_settings_microsoft_apps_workaround_summary">Åbn filer i Microsoft-apps med skrivetilladelse</string>
 	<string name="screen_settings_background_unlock_preparation_label">Accelerér oplåsning</string>
 	<string name="screen_settings_background_unlock_preparation_label_summary">Download boksens konfiguration i baggrunden, mens du indtaster adgangskoden eller angivet biometrisk information</string>
 	<string name="screen_settings_keep_unlocked_while_editing_files">Hold oplåst</string>
 	<string name="screen_settings_keep_unlocked_while_editing_files_summary">Hold bokse låst op, mens du redigerer filer</string>
 	<!-- ## screen: cloud settings -->
 	<string name="screen_cloud_settings_onedrive_connections">OneDrive forbindelser</string>
+	<string name="screen_cloud_settings_sharepoint_connections">SharePoint-forbindelser</string>
 	<string name="screen_cloud_settings_webdav_connections">WebDAV-forbindelser</string>
 	<string name="screen_cloud_settings_pcloud_connections">pCloud forbindelser</string>
+	<string name="screen_cloud_settings_box_connections">Boksforbindelser</string>
 	<string name="screen_cloud_settings_s3_connections">S3 forbindelser</string>
 	<string name="screen_cloud_settings_local_storage_locations">Lokale placeringer</string>
 	<string name="screen_cloud_settings_log_in_to">Log ind på</string>
@@ -269,6 +299,8 @@
 	<string name="dialog_change_password_msg_old_password_empty">Gammel adgangskode er obligatorisk.</string>
 	<string name="dialog_change_password_msg_new_password_empty">Ny adgangskode er obligatorisk.</string>
 	<string name="dialog_change_password_msg_password_mismatch">Adgangskoden matcher ikke den nye adgangskode.</string>
+	<string name="dialog_recovery_key_password_positive_button">Vis</string>
+	<string name="dialog_recovery_key_copy_button">Kopiér</string>
 	<!-- Vault not found -->
 	<string name="dialog_vault_not_found_title">Boks %1$s ikke fundet</string>
 	<string name="dialog_vault_not_found_message">Boksen er blevet omdøbt, flyttet eller slettet. Fjern denne boks fra listen og tilføj den igen for at fortsætte. Fjern nu?</string>
@@ -337,7 +369,6 @@
 	<string name="dialog_debug_mode_disclaimer_hint">I denne tilstand kan følsomme data blive skrevet til en logfil på din enhed (f.eks. filnavne og stier). Adgangskoder, cookies osv. er udtrykkeligt udelukket.\n\nHusk at deaktivere fejlfindingstilstand så hurtigt som muligt.</string>
 	<string name="dialog_debug_mode_disclaimer_title">Vigtigt</string>
 	<string name="dialog_debug_mode_positive_button">Aktivér</string>
-	<string name="dialog_microsoft_workaround_disclaimer_hint">På grund af en fejl i Microsoft-apps skal den fil, der skal redigeres, deles med disse apps i en offentlig mediemappe på din enhed. Når Cryptomator genoptages, slettes den offentligt tilgængelige fil igen, men Cryptomator kan ikke påvirke, hvad der er sket med denne fil i mellemtiden. Sørg for, at du er opmærksom på denne adfærd, når du aktiverer denne indstilling. Dette gælder kun for Microsofts filtyper.\n\nCryptomator genstarter efter aktivering.</string>
 	<string name="dialog_disable_app_obscured_disclaimer_hint">Denne indstilling er en sikkerhedsfunktion og forhindrer andre apps i at narre brugere til at gøre ting, de ikke ønsker at gøre.\n\nVed deaktivering bekræfter du, at du er <a href="https://docs.cryptomator.org/en/latest/android/settings/#block-app-when-obscured">opmærksom på risiciene</a>.</string>
 	<string name="dialog_disable_app_obscured_disclaimer_title">Vigtigt</string>
 	<string name="dialog_disable_app_obscured_positive_button">Deaktivér</string>
@@ -380,6 +411,12 @@
 	<string name="dialog_no_more_images_to_display">Ikke flere billeder at vise&#8230;</string>
 	<string name="dialog_pcloud_credentials_updated_title">Login for \'%1$s\' opdateret</string>
 	<string name="dialog_pcloud_credentials_updated">Hvis du har til hensigt at tilføje en ny pCloud-konto, skal du trykke på denne Url <a href="https://www.pcloud.com">www.pcloud.com</a>, logge ud af den aktuelle konto og tryk igen på \'+\' i denne app for at oprette en ny cloud-forbindelse.</string>
+	<string name="dialog_enter_sharepoint_url_title">Indtast SharePoint URL</string>
+	<string name="dialog_enter_sharepoint_url_hint">SharePoint websted URL</string>
+	<string name="dialog_enter_sharepoint_url_format">Indtast adressen på dit SharePoint-websted, f.eks. https://{…}.sharepoint.com/sites/{…}.</string>
+	<string name="dialog_enter_sharepoint_url_invalid">Dette er ikke adressen på et SharePoint-websted. Indtast en som https://{…}.sharepoint.com/sites/{…}.</string>
+	<string name="dialog_choose_sharepoint_drive_title">Vælg drev</string>
+	<string name="dialog_choose_sharepoint_drive_hint">Vælg det SharePoint-drev, du vil arbejde med.</string>
 	<string name="dialog_cbc_password_vaults_migration_title">Boks-adgangskode migration påkrævet</string>
 	<string name="dialog_cbc_password_vaults_migration_hint">På grund af sikkerhedsforbedringer vil du blive bedt om din biometriske godkendelse to gange for hver boks til at re-kryptere din boks adgangskoder. Dette er nødvendigt for at fortsætte med at beskytte din boks adgangskoder med den nyeste teknologi. Hvis du ikke ønsker, at dette skal ske, vil de gemte adgangskoder blive fjernet.</string>
 	<string name="dialog_cbc_password_vaults_migration_action">Flyt</string>
@@ -456,33 +493,22 @@
 	<string name="notification_authenticating">Godkender&#8230;</string>
 	<string name="notification_cleared_trusted_hosts">Slettede betroede værter</string>
 	<string name="screen_settings_lru_cache">Cache</string>
-	<string name="screen_settings_lru_cache_toggle_summary">Gem nyligt tilgåede filer i cachen, i krypteret form, så de hurtigt kan åbnes igen senere</string>
-	<string name="screen_settings_lru_cache_size">Total cachestørrelse</string>
 	<string name="screen_settings_clear_lru_cache_size">Tøm cache</string>
-	<string name="screen_settings_lru_cache_changed__restart_toast">Ændringerne bliver anvendt næste gang du genstarter appen</string>
 	<string name="screen_settings_license_title_unlock">Lås op for fuld version</string>
 	<string name="screen_settings_license_mail">%1$s</string>
 	<string name="screen_settings_manage_subscription">Administrér abonnement</string>
 	<string name="screen_settings_upgrade_to_lifetime">Opgradér til livstid</string>
 	<string name="dialog_trial_expired_unlock">Lås op for fuld version</string>
+	<string name="dialog_license_lost_later">Senere</string>
 	<string name="dialog_settings_update_check_interval_title">Interval for tjek af nye opdateringer</string>
 	<string name="screen_settings_check_updates">Søg efter opdateringer</string>
 	<string name="screen_settings_last_check_updates">Seneste tjek %1$s</string>
-	<string name="dialog_cache_size_title">Cache størrelse pr. sky-tjeneste</string>
 	<!-- lock timeout names -->
-	<string name="lock_timeout_instant">Straks</string>
 	<string name="lock_timeout_1m">1 minut</string>
 	<string name="lock_timeout_2m">2 minutter</string>
 	<string name="lock_timeout_5m">5 minutter</string>
 	<string name="lock_timeout_10m">10 minutter</string>
 	<string name="lock_timeout_never">Aldrig</string>
-	<!-- cache size names -->
-	<string name="cache_size_50m">50 MB</string>
-	<string name="cache_size_100m">100 MB</string>
-	<string name="cache_size_250m">250 MB</string>
-	<string name="cache_size_500m">500 MB</string>
-	<string name="cache_size_1000m">1 GB</string>
-	<string name="cache_size_5000m">5 GB</string>
 	<!-- screen scheme mode names -->
 	<string name="screen_settings_style_mode">Udseende</string>
 	<string name="follow_system">Automatisk (følg system)</string>

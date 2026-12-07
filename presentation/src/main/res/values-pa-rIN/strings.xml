@@ -77,6 +77,7 @@
 	<string name="screen_vault_list_vault_action_delete">ਹਟਾਓ</string>
 	<string name="screen_vault_list_vault_creation_hint">ਨਵਾਂ ਵਾਲਟ ਬਣਾਉਣ ਲਈ ਇੱਥੇ ਛੂਹੋ</string>
 	<string name="screen_vault_list_change_password_successful">ਪਾਸਵਰਡ ਨੂੰ ਕਾਮਯਾਬੀ ਨਾਲ ਬਦਲਿਆ</string>
+	<string name="screen_vault_list_sale_promo_banner_dismiss">ਖ਼ਾਰਜ</string>
 	<!-- # screen: file browser -->
 	<string name="screen_file_browser_default_title">ਵਾਲਟ</string>
 	<string name="screen_file_browser_add_existing_vault_extra_text">ਮਾਸਟਰ-ਕੁੰਜੀ ਜਾਂ ਵਾਲਟ ਫਾਇਲ ਨੂੰ ਚੁਣੋ</string>
@@ -222,6 +223,8 @@
 	<string name="dialog_change_password_msg_old_password_empty">ਪੁਰਾਣਾ ਪਾਸਵਰਡ ਖਾਲੀ ਨਹੀਂ ਹੋ ਸਕਦਾ ਹੈ।</string>
 	<string name="dialog_change_password_msg_new_password_empty">ਨਵਾਂ ਪਾਸਵਰਡ ਖਾਲੀ ਨਹੀਂ ਹੋ ਸਕਦਾ ਹੈ।</string>
 	<string name="dialog_change_password_msg_password_mismatch">ਨਵਾਂ ਪਾਸਵਰਡ ਮੁੜ-ਲਿਖੇ ਪਾਸਵਰਡ ਨਾਲ ਮਿਲਦਾ ਨਹੀ ਹੈ।</string>
+	<string name="dialog_recovery_key_password_positive_button">ਵੇਖਾਓ</string>
+	<string name="dialog_recovery_key_copy_button">ਕਾਪੀ ਕਰੋ</string>
 	<!-- Vault not found -->
 	<string name="dialog_vault_not_found_title">%1$s ਵਾਲਟ ਨਹੀਂ ਲੱਭਿਆ</string>
 	<string name="dialog_vault_not_found_message">ਵਾਲਟ ਦਾ ਨਾਂ ਬਦਲਿਆ ਗਿਆ, ਹਿਲਾਇਆ ਗਿਆ ਜਾਂ ਹਟਾਇਆ ਗਿਆ ਹੈ। ਸੂਚੀ ਤੋਂ ਇਸ ਵਾਲਟ ਨੂੰ ਹਟਾਓ ਅਤੇ ਜਾਰੀ ਰੱਖਣ ਲਈ ਇਸ ਨੂੰ ਫੇਰ ਜੋੜੋ। ਹੁਣੇ ਹਟਾਉਣਾ ਹੈ?</string>
@@ -351,29 +354,21 @@
 	<string name="notification_cancel_auto_upload">ਅੱਪਲੋਡ ਨੂੰ ਰੱਦ ਕਰੋ</string>
 	<string name="notification_auto_upload_message">%1d/%2d ਨੂੰ ਅੱਪਲੋਡ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ</string>
 	<string name="screen_settings_lru_cache">ਕੈਸ਼</string>
-	<string name="screen_settings_lru_cache_size">ਕੁੱਲ ਕੈਸ਼ ਆਕਾਰ</string>
 	<string name="screen_settings_clear_lru_cache_size">ਕੈਸ਼ ਨੂੰ ਮਿਟਾਓ</string>
 	<string name="screen_settings_license_title_unlock">ਪੂਰਾ ਵਰਜ਼ਨ ਅਣ-ਲਾਕ ਕਰੋ</string>
 	<string name="screen_settings_license_mail">%1$s</string>
 	<string name="screen_settings_manage_subscription">ਮੈਂਬਰੀ ਦਾ ਇੰਤਜ਼ਾਮ ਕਰੋ</string>
 	<string name="dialog_trial_expired_unlock">ਪੂਰਾ ਵਰਜ਼ਨ ਅਣ-ਲਾਕ ਕਰੋ</string>
+	<string name="dialog_license_lost_later">ਬਾਅਦ ਵਿੱਚ</string>
 	<string name="dialog_settings_update_check_interval_title">ਅੱਪਡੇਟ ਚੈਕ ਕਰਨ ਦਾ ਅੰਤਰਾਲ</string>
 	<string name="screen_settings_check_updates">ਅੱਪਡੇਟ ਲਈ ਜਾਂਚ ਕਰੋ</string>
 	<string name="screen_settings_last_check_updates">%1$s ਨੂੰ ਆਖਰੀ ਵਾਰ ਚਲਾਇਆ</string>
 	<!-- lock timeout names -->
-	<string name="lock_timeout_instant">ਫ਼ੌਰਨ</string>
 	<string name="lock_timeout_1m">1 ਮਿੰਟ</string>
 	<string name="lock_timeout_2m">2 ਮਿੰਟ</string>
 	<string name="lock_timeout_5m">5 ਮਿੰਟ</string>
 	<string name="lock_timeout_10m">10 ਮਿੰਟ</string>
 	<string name="lock_timeout_never">ਕਦੇ ਨਹੀਂ</string>
-	<!-- cache size names -->
-	<string name="cache_size_50m">50 MB</string>
-	<string name="cache_size_100m">100 MB</string>
-	<string name="cache_size_250m">250 MB</string>
-	<string name="cache_size_500m">500 MB</string>
-	<string name="cache_size_1000m">1 GB</string>
-	<string name="cache_size_5000m">5 GB</string>
 	<!-- screen scheme mode names -->
 	<string name="screen_settings_style_mode">ਸਟਾਈਲ</string>
 	<string name="follow_system">ਆਟੋਮੈਟਿਕ (ਸਿਸਟਮ ਮੁਤਾਬਕ)</string>
