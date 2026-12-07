@@ -290,10 +290,13 @@ jobs:
       # 12. Buat GitHub Release (hanya jika diperlukan)
       # ──────────────────────────────────────────────
       - name: Buat GitHub Release
+        id: publish
         if: steps.meta.outputs.is_release == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.meta.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          fail_on_unmatched_files: true
           name: "Cryptomator Android ${{ steps.meta.outputs.version }}"
           body: |
             ## 🚀 Cryptomator Android ${{ steps.meta.outputs.version }}
@@ -326,3 +329,27 @@ jobs:
           generate_release_notes: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Hapus cabang rilis sementara
+        if: >-
+          steps.publish.outcome == 'success' && github.event_name == 'workflow_dispatch' &&
+          inputs.release_type == 'release' && inputs.create_release &&
+          github.ref_name != github.event.repository.default_branch
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.version }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ || "$GITHUB_REF" != "refs/heads/codex/release-$RELEASE_TAG" ]]; then
+            exit 0
+          fi
+
+          git fetch --no-tags origin "refs/tags/$RELEASE_TAG"
+          tag_commit=$(git rev-parse 'FETCH_HEAD^{commit}')
+          if [[ "$tag_commit" != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag $RELEASE_TAG menunjuk ke commit yang berbeda."
+            exit 1
+          fi
+
+          branch_tip=$(git ls-remote origin "$GITHUB_REF")
+          if [[ -n "$branch_tip" ]]; then
+            git push --force-with-lease="$GITHUB_REF:$GITHUB_SHA" origin ":$GITHUB_REF"
+          fi
