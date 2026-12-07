@@ -268,13 +268,28 @@ jobs:
       # ──────────────────────────────────────────────
       # 10. Verifikasi signature APK
       # ──────────────────────────────────────────────
-      - name: Verifikasi signature APK
+      - name: Verifikasi APK
+        env:
+          APK: ${{ steps.final.outputs.apk }}
+          BUILD_TYPE: ${{ steps.meta.outputs.build_type }}
+          VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          APK="${{ steps.final.outputs.apk }}"
-          echo "=== Verifikasi Signature ==="
-          ${ANDROID_HOME}/build-tools/$(ls ${ANDROID_HOME}/build-tools/ | tail -1)/apksigner verify \
-            --verbose "$APK" 2>&1 | head -20
-          echo "✅ Verifikasi selesai"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+
+          BADGING=$("$BUILD_TOOLS/aapt2" dump badging "$APK")
+          PACKAGE_INFO=${BADGING%%$'\n'*}
+          printf '%s\n' "$PACKAGE_INFO"
+          if [[ "$BUILD_TYPE" == release ]]; then
+            if [[ "$PACKAGE_INFO" != "package: name='org.cryptomator' "* || "$PACKAGE_INFO" != *"versionName='$VERSION'"* ]]; then
+              echo "::error::APK release harus menggunakan paket org.cryptomator dan versi $VERSION."
+              exit 1
+            fi
+            if grep -qx application-debuggable <<< "$BADGING"; then
+              echo "::error::APK release masih mengizinkan debugging."
+              exit 1
+            fi
+          fi
 
       # ──────────────────────────────────────────────
       # 11. Upload artifact (selalu tersimpan)
@@ -294,6 +309,8 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.meta.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          fail_on_unmatched_files: true
           name: "Cryptomator Android ${{ steps.meta.outputs.version }}"
           body: |
             ## 🚀 Cryptomator Android ${{ steps.meta.outputs.version }}

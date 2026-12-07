@@ -5,12 +5,14 @@ import android.view.View
 import org.cryptomator.generator.BottomSheet
 import org.cryptomator.presentation.R
 import org.cryptomator.presentation.databinding.DialogBottomSheetCloudSettingsBinding
+import org.cryptomator.presentation.model.BoxCloudModel
 import org.cryptomator.presentation.model.CloudModel
 import org.cryptomator.presentation.model.CloudTypeModel
 import org.cryptomator.presentation.model.LocalStorageModel
 import org.cryptomator.presentation.model.OnedriveCloudModel
 import org.cryptomator.presentation.model.PCloudModel
 import org.cryptomator.presentation.model.S3CloudModel
+import org.cryptomator.presentation.model.SharepointCloudModel
 import org.cryptomator.presentation.model.WebDavCloudModel
 
 @BottomSheet(R.layout.dialog_bottom_sheet_cloud_settings)
@@ -27,8 +29,10 @@ class CloudConnectionSettingsBottomSheet : BaseBottomSheet<CloudConnectionSettin
 
 		when (cloudModel.cloudType()) {
 			CloudTypeModel.ONEDRIVE -> bindViewForOnedrive(cloudModel as OnedriveCloudModel)
+			CloudTypeModel.SHAREPOINT -> bindViewForSharepoint(cloudModel as SharepointCloudModel)
 			CloudTypeModel.WEBDAV -> bindViewForWebDAV(cloudModel as WebDavCloudModel)
 			CloudTypeModel.PCLOUD -> bindViewForPCloud(cloudModel as PCloudModel)
+			CloudTypeModel.BOX -> bindViewForBox(cloudModel as BoxCloudModel)
 			CloudTypeModel.S3 -> bindViewForS3(cloudModel as S3CloudModel)
 			CloudTypeModel.LOCAL -> bindViewForLocal(cloudModel as LocalStorageModel)
 			else -> throw IllegalStateException("Cloud model is not binded in the view")
@@ -60,6 +64,12 @@ class CloudConnectionSettingsBottomSheet : BaseBottomSheet<CloudConnectionSettin
 		binding.tvCloudSubtext.text = cloudModel.username()
 	}
 
+	private fun bindViewForSharepoint(cloudModel: SharepointCloudModel) {
+		binding.changeCloud.visibility = View.GONE
+		binding.tvCloudName.text = cloudModel.username()
+		binding.tvCloudSubtext.text = cloudModel.siteAndDriveName()
+	}
+
 	private fun bindViewForWebDAV(cloudModel: WebDavCloudModel) {
 		binding.changeCloud.visibility = View.VISIBLE
 		binding.tvCloudName.text = cloudModel.url()
@@ -67,6 +77,11 @@ class CloudConnectionSettingsBottomSheet : BaseBottomSheet<CloudConnectionSettin
 	}
 
 	private fun bindViewForPCloud(cloudModel: PCloudModel) {
+		binding.changeCloud.visibility = View.GONE
+		binding.tvCloudName.text = cloudModel.username()
+	}
+
+	private fun bindViewForBox(cloudModel: BoxCloudModel) {
 		binding.changeCloud.visibility = View.GONE
 		binding.tvCloudName.text = cloudModel.username()
 	}

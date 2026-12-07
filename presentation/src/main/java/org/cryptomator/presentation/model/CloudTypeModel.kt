@@ -25,11 +25,25 @@ enum class CloudTypeModel(builder: Builder) {
 			.withVaultSelectedImageResource(R.drawable.onedrive_vault_selected)
 			.withMultiInstances()
 	),  //
+	SHAREPOINT(
+		Builder("SHAREPOINT", R.string.cloud_names_sharepoint) //
+			.withCloudImageResource(R.drawable.sharepoint) //
+			.withVaultImageResource(R.drawable.sharepoint_vault) //
+			.withVaultSelectedImageResource(R.drawable.sharepoint_vault_selected) //
+			.withMultiInstances()
+	),  //
 	PCLOUD(
 		Builder("PCLOUD", R.string.cloud_names_pcloud) //
 			.withCloudImageResource(R.drawable.pcloud) //
 			.withVaultImageResource(R.drawable.pcloud_vault) //
 			.withVaultSelectedImageResource(R.drawable.pcloud_vault_selected) //
+			.withMultiInstances()
+	),  //
+	BOX(
+		Builder("BOX", R.string.cloud_names_box) //
+			.withCloudImageResource(R.drawable.box) //
+			.withVaultImageResource(R.drawable.box_vault) //
+			.withVaultSelectedImageResource(R.drawable.box_vault_selected) //
 			.withMultiInstances()
 	),  //
 	WEBDAV(

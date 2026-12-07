@@ -41,8 +41,10 @@ body:
         - Dropbox
         - Google Drive
         - OneDrive
+        - SharePoint
         - WebDAV
         - pCloud
+        - Box
         - S3
         - Local storage
     validations:
