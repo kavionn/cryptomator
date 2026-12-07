@@ -44,19 +44,19 @@ jobs:
       # 1. Checkout
       # ──────────────────────────────────────────────
       - name: Checkout kode
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           submodules: true
 
       # ──────────────────────────────────────────────
-      # 2. Setup Java 17
+      # 2. Setup Java 21
       # ──────────────────────────────────────────────
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
+      - name: Setup Java 21
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'gradle'
 
       # ──────────────────────────────────────────────
@@ -280,7 +280,7 @@ jobs:
       # 11. Upload artifact (selalu tersimpan)
       # ──────────────────────────────────────────────
       - name: Upload APK sebagai artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: apk-${{ steps.meta.outputs.version }}-${{ steps.meta.outputs.build_type }}
           path: ${{ steps.final.outputs.apk }}
@@ -291,7 +291,7 @@ jobs:
       # ──────────────────────────────────────────────
       - name: Buat GitHub Release
         if: steps.meta.outputs.is_release == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.meta.outputs.version }}
           name: "Cryptomator Android ${{ steps.meta.outputs.version }}"

@@ -25,89 +25,40 @@ jobs:
 
     steps:
       - name: Checkout repo kamu
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # Checkout full history agar merge berjalan mulus
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Konfigurasi Git
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Tambah remote upstream
+      - name: Merge perubahan dari upstream
+        env:
+          UPSTREAM_BRANCH: ${{ inputs.upstream_branch || 'develop' }}
         run: |
-          git remote add upstream https://github.com/cryptomator/android.git || true
-          git fetch upstream
+          git check-ref-format "refs/heads/$UPSTREAM_BRANCH"
+          git fetch --no-tags https://github.com/cryptomator/android.git "refs/heads/$UPSTREAM_BRANCH"
 
-      - name: Tentukan branch upstream yang digunakan
-        id: branch
-        run: |
-          BRANCH="${{ github.event.inputs.upstream_branch || 'develop' }}"
-          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
-
-      # ─────────────────────────────────────────────────────────────
-      # PENTING: Simpan dulu kedua file bypass SEBELUM merge/rebase
-      # ─────────────────────────────────────────────────────────────
-      - name: Cadangkan file bypass lisensi
-        run: |
-          mkdir -p /tmp/bypass-backup
-
-          cp domain/src/main/java/org/cryptomator/domain/usecases/DoLicenseCheck.java \
-             /tmp/bypass-backup/DoLicenseCheck.java
-
-          cp domain/src/test/java/org/cryptomator/domain/usecases/DoLicenseCheckTest.java \
-             /tmp/bypass-backup/DoLicenseCheckTest.java
-
-          cp presentation/src/main/java/org/cryptomator/presentation/licensing/LicenseEnforcer.kt \
-             /tmp/bypass-backup/LicenseEnforcer.kt
-
-          echo "✅ File bypass berhasil dicadangkan."
-
-      - name: Merge perubahan dari upstream (strategi ours untuk konflik)
-        run: |
-          BRANCH="${{ steps.branch.outputs.branch }}"
-
-          # Coba merge; jika konflik, pakai versi kita untuk file yang bertabrakan
-          if ! git merge upstream/"$BRANCH" \
-                --no-edit \
-                --strategy-option=theirs \
-                -m "chore: sync upstream cryptomator/android@$BRANCH [ci skip]"; then
-            echo "⚠️  Merge conflict terdeteksi, mencoba resolve otomatis..."
-            git checkout --theirs . || true
-            git add -A
-            git commit -m "chore: sync upstream (auto-resolve conflict) [ci skip]" || true
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "Branch sudah sinkron dengan upstream."
+            exit 0
           fi
 
-      # ─────────────────────────────────────────────────────────────
-      # Pulihkan file bypass SETELAH merge
-      # ─────────────────────────────────────────────────────────────
-      - name: Pulihkan file bypass lisensi
-        run: |
-          cp /tmp/bypass-backup/DoLicenseCheck.java \
-             domain/src/main/java/org/cryptomator/domain/usecases/DoLicenseCheck.java
+          if ! git merge --no-commit --no-ff --strategy-option=theirs FETCH_HEAD; then
+            git rev-parse --verify --quiet MERGE_HEAD >/dev/null || exit 1
+          fi
 
-          cp /tmp/bypass-backup/DoLicenseCheckTest.java \
-             domain/src/test/java/org/cryptomator/domain/usecases/DoLicenseCheckTest.java
-
-          cp /tmp/bypass-backup/LicenseEnforcer.kt \
-             presentation/src/main/java/org/cryptomator/presentation/licensing/LicenseEnforcer.kt
-
-          echo "✅ File bypass berhasil dipulihkan."
-
-      - name: Commit pemulihan file bypass (jika ada perubahan)
-        run: |
-          git add \
+          git restore --source=HEAD --staged --worktree -- \
+            .github/workflows/ \
             domain/src/main/java/org/cryptomator/domain/usecases/DoLicenseCheck.java \
             domain/src/test/java/org/cryptomator/domain/usecases/DoLicenseCheckTest.java \
             presentation/src/main/java/org/cryptomator/presentation/licensing/LicenseEnforcer.kt
 
-          if git diff --cached --quiet; then
-            echo "ℹ️  Tidak ada perubahan pada file bypass, skip commit."
-          else
-            git commit -m "chore: restore license bypass after upstream sync [ci skip]"
-          fi
+          git diff --cached --exit-code HEAD -- .github/workflows/
+          git commit -m "chore: sync upstream cryptomator/android@$UPSTREAM_BRANCH [ci skip]"
 
       - name: Push hasil sync ke repo
         run: |
