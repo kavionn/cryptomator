@@ -1,0 +1,524 @@
+name: 🤖 Auto Release APK (Upstream Tag)
+
+on:
+  # ── Cek rilis stabil terbaru dari upstream secara berkala ──
+  schedule:
+    # Setiap 6 jam (30 menit setelah jadwal sync-upstream 00:00 UTC)
+    - cron: '30 */6 * * *'
+
+  # ── Trigger manual dari tab Actions ──
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag rilis stabil upstream (kosongkan = otomatis ambil rilis stabil terbaru)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Dry run (test, build, & verifikasi tanpa push tag atau buat GitHub Release)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: auto-release-${{ inputs.release_tag || 'latest' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ──────────────────────────────────────────────
+  # Job 1: Cek apakah ada rilis stabil baru di upstream
+  # ──────────────────────────────────────────────
+  check:
+    name: Cek rilis stabil upstream
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.resolve.outputs.should_release }}
+      version: ${{ steps.resolve.outputs.version }}
+      make_latest: ${{ steps.resolve.outputs.make_latest }}
+      dry_run: ${{ steps.resolve.outputs.dry_run }}
+
+    steps:
+      - name: Resolusi versi rilis stabil upstream
+        id: resolve
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          UPSTREAM_REPO: cryptomator/android
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          PYTHON_BIN="${PYTHON_BIN:-python3}"
+          "$PYTHON_BIN" - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+
+          API_BASE = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+          UPSTREAM_REPO = os.environ["UPSTREAM_REPO"]
+          TARGET_REPO = os.environ["GITHUB_REPOSITORY"]
+          TOKEN = os.environ.get("GITHUB_TOKEN", "")
+          INPUT_TAG = os.environ.get("INPUT_RELEASE_TAG", "").strip()
+          DRY_RUN = os.environ.get("INPUT_DRY_RUN", "false").lower() == "true"
+          SEMVER_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
+
+
+          def api_get(path):
+              headers = {
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "cryptomator-auto-release",
+              }
+              if TOKEN:
+                  headers["Authorization"] = f"Bearer {TOKEN}"
+              req = urllib.request.Request(f"{API_BASE}{path}", headers=headers)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      return resp.status, json.loads(resp.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  body = exc.read().decode("utf-8", errors="replace")
+                  return exc.code, body
+
+
+          def write_output(values):
+              out_path = os.environ["GITHUB_OUTPUT"]
+              with open(out_path, "a", encoding="utf-8") as fh:
+                  for key, value in values.items():
+                      fh.write(f"{key}={value}\n")
+
+
+          def parse_semver(tag):
+              return tuple(int(part) for part in tag.split("."))
+
+
+          if INPUT_TAG:
+              if not SEMVER_RE.fullmatch(INPUT_TAG):
+                  print(
+                      f"::error::Tag rilis harus berformat versi stabil x.y.z (contoh: 3.1.0), bukan '{INPUT_TAG}'.",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              status, data = api_get(f"/repos/{UPSTREAM_REPO}/releases/tags/{INPUT_TAG}")
+              if status != 200:
+                  print(
+                      f"::error::Rilis upstream '{INPUT_TAG}' tidak ditemukan di {UPSTREAM_REPO} (HTTP {status}).",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+          else:
+              status, data = api_get(f"/repos/{UPSTREAM_REPO}/releases/latest")
+              if status != 200:
+                  print(
+                      f"::error::Gagal mengambil rilis terbaru dari {UPSTREAM_REPO} (HTTP {status}).",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+
+          tag_name = (data.get("tag_name") or "").strip()
+          is_draft = bool(data.get("draft"))
+          is_prerelease = bool(data.get("prerelease"))
+
+          if is_draft or is_prerelease or not SEMVER_RE.fullmatch(tag_name):
+              print(
+                  f"Lewati rilis upstream '{tag_name}' (draft={is_draft}, prerelease={is_prerelease})."
+              )
+              write_output({
+                  "should_release": "false",
+                  "version": "",
+                  "make_latest": "false",
+                  "dry_run": "true" if DRY_RUN else "false",
+              })
+              sys.exit(0)
+
+          release_status, _ = api_get(f"/repos/{TARGET_REPO}/releases/tags/{tag_name}")
+          tag_status, _ = api_get(f"/repos/{TARGET_REPO}/git/ref/tags/{tag_name}")
+
+          if release_status not in (200, 404):
+              print(
+                  f"::error::Gagal memeriksa status rilis {tag_name} di {TARGET_REPO} (HTTP {release_status}).",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          if tag_status not in (200, 404):
+              print(
+                  f"::error::Gagal memeriksa status tag {tag_name} di {TARGET_REPO} (HTTP {tag_status}).",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          already_exists = release_status == 200 or tag_status == 200
+          if already_exists and not DRY_RUN:
+              print(
+                  f"Versi {tag_name} sudah ada di {TARGET_REPO} "
+                  f"(release={release_status}, tag={tag_status})."
+              )
+              write_output({
+                  "should_release": "false",
+                  "version": tag_name,
+                  "make_latest": "false",
+                  "dry_run": "false",
+              })
+              sys.exit(0)
+
+          releases_status, existing_releases = api_get(f"/repos/{TARGET_REPO}/releases?per_page=100")
+          if releases_status != 200:
+              print(
+                  f"::error::Gagal membaca daftar rilis di {TARGET_REPO} (HTTP {releases_status}).",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          existing_versions = [
+              parse_semver(rel["tag_name"].lstrip("vV"))
+              for rel in existing_releases
+              if not rel.get("draft")
+              and not rel.get("prerelease")
+              and SEMVER_RE.fullmatch((rel.get("tag_name") or "").lstrip("vV"))
+          ]
+          target_semver = parse_semver(tag_name)
+          make_latest = all(target_semver >= ver for ver in existing_versions)
+
+          print(
+              f"Siap merilis versi {tag_name} dari {UPSTREAM_REPO} "
+              f"(make_latest={make_latest}, dry_run={DRY_RUN})."
+          )
+          write_output({
+              "should_release": "true",
+              "version": tag_name,
+              "make_latest": "true" if make_latest else "false",
+              "dry_run": "true" if DRY_RUN else "false",
+          })
+          PY
+
+  # ──────────────────────────────────────────────
+  # Job 2: Siapkan commit dari tag upstream, test, build, sign, & publish
+  # ──────────────────────────────────────────────
+  release:
+    name: Build & Publish ${{ needs.check.outputs.version }}
+    needs: check
+    if: needs.check.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      # ──────────────────────────────────────────────
+      # 1. Checkout kode fork
+      # ──────────────────────────────────────────────
+      - name: Checkout kode fork
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: true
+
+      # ──────────────────────────────────────────────
+      # 2. Siapkan commit rilis dari tag upstream + patch fork
+      # ──────────────────────────────────────────────
+      - name: Siapkan commit rilis dari tag upstream
+        id: prepare
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          UPSTREAM_URL: https://github.com/cryptomator/android.git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          FORK_HEAD=$(git rev-parse HEAD)
+
+          git fetch --no-tags "$UPSTREAM_URL" \
+            "refs/heads/develop:refs/remotes/upstream/develop" \
+            "refs/heads/main:refs/remotes/upstream/main" \
+            "refs/tags/${VERSION}:refs/remotes/upstream/release-tag"
+
+          UPSTREAM_TAG_COMMIT=$(git rev-parse 'refs/remotes/upstream/release-tag^{commit}')
+
+          BASE_DEVELOP=$(git merge-base "$FORK_HEAD" refs/remotes/upstream/develop || true)
+          BASE_MAIN=$(git merge-base "$FORK_HEAD" refs/remotes/upstream/main || true)
+
+          if [[ -n "$BASE_DEVELOP" && -n "$BASE_MAIN" ]]; then
+            if git merge-base --is-ancestor "$BASE_DEVELOP" "$BASE_MAIN"; then
+              UPSTREAM_BASE="$BASE_MAIN"
+            else
+              UPSTREAM_BASE="$BASE_DEVELOP"
+            fi
+          elif [[ -n "$BASE_DEVELOP" ]]; then
+            UPSTREAM_BASE="$BASE_DEVELOP"
+          elif [[ -n "$BASE_MAIN" ]]; then
+            UPSTREAM_BASE="$BASE_MAIN"
+          else
+            echo "::error::Tidak dapat menemukan merge-base antara fork dan upstream."
+            exit 1
+          fi
+
+          PATCH_FILE=$(mktemp)
+          trap 'rm -f "$PATCH_FILE"' EXIT
+          git diff --binary "$UPSTREAM_BASE" "$FORK_HEAD" -- . ':(exclude).github' > "$PATCH_FILE"
+
+          git checkout --detach "$UPSTREAM_TAG_COMMIT"
+
+          if [[ -s "$PATCH_FILE" ]]; then
+            git apply --3way --index "$PATCH_FILE"
+          fi
+
+          for path in .github/workflows .github/tests; do
+            git rm -rf --ignore-unmatch "$path"
+            if git cat-file -e "${FORK_HEAD}:${path}" 2>/dev/null; then
+              git checkout "$FORK_HEAD" -- "$path"
+            fi
+          done
+
+          TREE_SHA=$(git write-tree)
+          if [[ "$FORK_HEAD" == "$UPSTREAM_TAG_COMMIT" ]]; then
+            RELEASE_COMMIT=$(git commit-tree "$TREE_SHA" \
+              -p "$FORK_HEAD" \
+              -m "Prepare Cryptomator Android ${VERSION} release" \
+              -m "Automated release built from upstream cryptomator/android@${VERSION} with fork patches applied.")
+          else
+            RELEASE_COMMIT=$(git commit-tree "$TREE_SHA" \
+              -p "$FORK_HEAD" \
+              -p "$UPSTREAM_TAG_COMMIT" \
+              -m "Prepare Cryptomator Android ${VERSION} release" \
+              -m "Automated release built from upstream cryptomator/android@${VERSION} with fork patches applied.")
+          fi
+
+          git checkout --detach "$RELEASE_COMMIT"
+          echo "release_commit=$RELEASE_COMMIT" >> "$GITHUB_OUTPUT"
+          echo "upstream_commit=$UPSTREAM_TAG_COMMIT" >> "$GITHUB_OUTPUT"
+          echo "✅ Commit rilis siap: $RELEASE_COMMIT (upstream tag ${VERSION}: $UPSTREAM_TAG_COMMIT)"
+
+      # ──────────────────────────────────────────────
+      # 3. Verifikasi patch fork dan versi build.gradle
+      # ──────────────────────────────────────────────
+      - name: Verifikasi patch fork
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          MAIN_FILE="domain/src/main/java/org/cryptomator/domain/usecases/DoLicenseCheck.java"
+          TEST_FILE="domain/src/test/java/org/cryptomator/domain/usecases/DoLicenseCheckTest.java"
+          ENFORCER_FILE="presentation/src/main/java/org/cryptomator/presentation/licensing/LicenseEnforcer.kt"
+          UPDATE_REPO_FILE="data/src/main/java/org/cryptomator/data/repository/UpdateCheckRepositoryImpl.java"
+          SETTINGS_FILE="presentation/src/main/java/org/cryptomator/presentation/ui/activity/SettingsActivity.kt"
+          VAULT_LIST_FILE="presentation/src/main/java/org/cryptomator/presentation/ui/activity/VaultListActivity.kt"
+
+          grep -q "BYPASS_MAIL" "$MAIN_FILE" || { echo "::error::DoLicenseCheck.java tidak mengandung bypass!"; exit 1; }
+          grep -q "BypassTokenAcceptance\|BYPASS_MAIL\|user@example.com" "$TEST_FILE" || { echo "::error::DoLicenseCheckTest.java tidak sesuai bypass!"; exit 1; }
+          grep -q "FlavorConfig.isApkStoreFlavor" "$ENFORCER_FILE" || { echo "::error::LicenseEnforcer.kt tidak mengandung bypass apkstore!"; exit 1; }
+          grep -q "${GITHUB_REPOSITORY}/releases/latest" "$UPDATE_REPO_FILE" || { echo "::error::UpdateCheckRepositoryImpl.java tidak mengarah ke ${GITHUB_REPOSITORY}!"; exit 1; }
+          grep -q "${GITHUB_REPOSITORY}/releases/latest" "$SETTINGS_FILE" || { echo "::error::SettingsActivity.kt tidak mengarah ke ${GITHUB_REPOSITORY}!"; exit 1; }
+          grep -q "${GITHUB_REPOSITORY}/releases/latest" "$VAULT_LIST_FILE" || { echo "::error::VaultListActivity.kt tidak mengarah ke ${GITHUB_REPOSITORY}!"; exit 1; }
+          grep -Eq "androidVersionName[[:space:]]*=[[:space:]]*['\"]${VERSION}['\"]" build.gradle || {
+            echo "::error::build.gradle tidak memiliki androidVersionName = '${VERSION}'!"
+            exit 1
+          }
+
+          echo "✅ Semua patch fork dan versi build.gradle terverifikasi untuk ${VERSION}"
+
+      # ──────────────────────────────────────────────
+      # 4. Setup Java 21
+      # ──────────────────────────────────────────────
+      - name: Setup Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      # ──────────────────────────────────────────────
+      # 5. Grant permission gradlew
+      # ──────────────────────────────────────────────
+      - name: Grant execute permission untuk gradlew
+        run: chmod +x gradlew
+
+      # ──────────────────────────────────────────────
+      # 6. Jalankan unit test sebelum build rilis
+      # ──────────────────────────────────────────────
+      - name: Jalankan unit test
+        run: ./gradlew test --stacktrace --no-daemon
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Xmx2g"
+
+      # ──────────────────────────────────────────────
+      # 7. Build APK release
+      # ──────────────────────────────────────────────
+      - name: Build APK (release)
+        run: ./gradlew assembleApkstoreRelease --stacktrace --no-daemon
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Xmx2g"
+
+      # ──────────────────────────────────────────────
+      # 8. Kumpulkan APK hasil build
+      # ──────────────────────────────────────────────
+      - name: Kumpulkan APK hasil build
+        id: apk
+        run: |
+          APK_PATH=$(find . -name "*.apk" \
+            -path "*/apkstore/*" \
+            ! -path "*/test*" \
+            | head -1)
+
+          if [[ -z "$APK_PATH" ]]; then
+            APK_PATH=$(find . -name "*.apk" ! -path "*/test*" | head -1)
+          fi
+
+          if [[ -z "$APK_PATH" ]]; then
+            echo "::error::Tidak ada APK yang ditemukan!"
+            find . -name "*.apk" || true
+            exit 1
+          fi
+
+          echo "apk_source=$APK_PATH" >> "$GITHUB_OUTPUT"
+          echo "✅ APK ditemukan: $APK_PATH"
+
+      # ──────────────────────────────────────────────
+      # 9. Sign APK (release)
+      # ──────────────────────────────────────────────
+      - name: Sign APK (release)
+        id: sign
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          APK_SRC: ${{ steps.apk.outputs.apk_source }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for secret_name in KEYSTORE_BASE64 KEY_ALIAS KEYSTORE_PASSWORD KEY_PASSWORD; do
+            if [[ -z "${!secret_name}" ]]; then
+              echo "::error::Secret $secret_name belum dikonfigurasi."
+              exit 1
+            fi
+          done
+
+          APK_SIGNED="cryptomator-${VERSION}.apk"
+          trap 'rm -f /tmp/release.keystore' EXIT
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > /tmp/release.keystore
+
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks /tmp/release.keystore \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --out "$APK_SIGNED" \
+            "$APK_SRC"
+
+          echo "apk=$APK_SIGNED" >> "$GITHUB_OUTPUT"
+          echo "✅ APK release berhasil di-sign: $APK_SIGNED"
+
+      # ──────────────────────────────────────────────
+      # 10. Generate SHA-256 checksum
+      # ──────────────────────────────────────────────
+      - name: Generate SHA-256 checksum
+        id: sha256
+        env:
+          APK: ${{ steps.sign.outputs.apk }}
+        run: |
+          SHA256_FILE="${APK}.sha256"
+          sha256sum "$APK" | awk '{print $1}' > "$SHA256_FILE"
+
+          echo "sha256_file=$SHA256_FILE" >> "$GITHUB_OUTPUT"
+          echo "✅ SHA-256 checksum:"
+          cat "$SHA256_FILE"
+
+      # ──────────────────────────────────────────────
+      # 11. Verifikasi APK (signature, package, versionName, non-debuggable)
+      # ──────────────────────────────────────────────
+      - name: Verifikasi APK
+        env:
+          APK: ${{ steps.sign.outputs.apk }}
+          BUILD_TYPE: release
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+
+          BADGING=$("$BUILD_TOOLS/aapt2" dump badging "$APK")
+          PACKAGE_INFO=${BADGING%%$'\n'*}
+          EXPECTED_VERSION="${VERSION#v}"
+          printf '%s\n' "$PACKAGE_INFO"
+          if [[ "$BUILD_TYPE" == release ]]; then
+            if [[ "$PACKAGE_INFO" != "package: name='org.cryptomator' "* || "$PACKAGE_INFO" != *"versionName='$EXPECTED_VERSION'"* ]]; then
+              echo "::error::APK release harus menggunakan paket org.cryptomator dan versi $EXPECTED_VERSION."
+              exit 1
+            fi
+            if grep -qx application-debuggable <<< "$BADGING"; then
+              echo "::error::APK release masih mengizinkan debugging."
+              exit 1
+            fi
+          fi
+
+      # ──────────────────────────────────────────────
+      # 12. Upload artifact (selalu tersimpan, termasuk saat dry run)
+      # ──────────────────────────────────────────────
+      - name: Upload APK sebagai artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-${{ needs.check.outputs.version }}-release
+          path: |
+            ${{ steps.sign.outputs.apk }}
+            ${{ steps.sha256.outputs.sha256_file }}
+          retention-days: 30
+
+      # ──────────────────────────────────────────────
+      # 13. Push tag rilis secara atomik (hanya setelah semua lolos)
+      # ──────────────────────────────────────────────
+      - name: Push tag rilis
+        if: needs.check.outputs.dry_run != 'true'
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          RELEASE_COMMIT: ${{ steps.prepare.outputs.release_commit }}
+        run: |
+          git tag -a "$VERSION" -m "Cryptomator Android ${VERSION}" "$RELEASE_COMMIT"
+          git push origin "refs/tags/${VERSION}"
+          echo "✅ Tag ${VERSION} berhasil dipush ke origin (${RELEASE_COMMIT})"
+
+      # ──────────────────────────────────────────────
+      # 14. Buat GitHub Release
+      # ──────────────────────────────────────────────
+      - name: Buat GitHub Release
+        if: needs.check.outputs.dry_run != 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.check.outputs.version }}
+          target_commitish: ${{ steps.prepare.outputs.release_commit }}
+          fail_on_unmatched_files: true
+          make_latest: ${{ needs.check.outputs.make_latest }}
+          name: "Cryptomator Android ${{ needs.check.outputs.version }}"
+          body: |
+            ## 🚀 Cryptomator Android ${{ needs.check.outputs.version }}
+
+            > **Build otomatis** dari tag rilis upstream `cryptomator/android@${{ needs.check.outputs.version }}`
+            > Lisensi **bypass** aktif — tidak memerlukan lisensi untuk digunakan.
+
+            ### 📦 File
+            | File | Keterangan |
+            |------|-----------|
+            | `${{ steps.sign.outputs.apk }}` | APK signed, siap install |
+            | `${{ steps.sha256.outputs.sha256_file }}` | Checksum SHA-256 untuk verifikasi pembaruan |
+
+            ### ✅ Signing Info
+            - Build **release**: signed dengan keystore dari GitHub Secrets
+
+            ### ℹ️ Cara Install
+            1. Download APK di bawah
+            2. Aktifkan "Sumber tidak dikenal" di pengaturan Android
+            3. Install APK
+
+            ---
+            **Upstream Tag**: [`${{ needs.check.outputs.version }}`](https://github.com/cryptomator/android/releases/tag/${{ needs.check.outputs.version }})
+            **Commit**: `${{ steps.prepare.outputs.release_commit }}`
+            **Build**: `${{ github.run_id }}`
+          files: |
+            ${{ steps.sign.outputs.apk }}
+            ${{ steps.sha256.outputs.sha256_file }}
+          draft: false
+          prerelease: false
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
